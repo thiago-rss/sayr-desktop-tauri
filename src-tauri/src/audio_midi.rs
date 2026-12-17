@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::net::UdpSocket;
 
 #[derive(Serialize)]
@@ -9,6 +9,29 @@ pub struct NativeDeviceList {
     pub audio_outputs: Vec<String>,
     pub midi_inputs: Vec<String>,
     pub midi_outputs: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct NativeAudioConfig {
+    pub input_device: Option<String>,
+    pub output_device: Option<String>,
+    pub midi_input: Option<String>,
+    pub buffer_frames: u32,
+    pub sample_rate: u32,
+    pub osc_port: u16,
+}
+
+#[derive(Serialize)]
+pub struct NativeLatencyEstimate {
+    pub applied: bool,
+    pub backend: &'static str,
+    pub buffer_frames: u32,
+    pub sample_rate: u32,
+    pub roundtrip_ms: f32,
+    pub osc_port: u16,
+    pub input_device: String,
+    pub output_device: String,
+    pub midi_input: String,
 }
 
 #[derive(Serialize)]
@@ -72,6 +95,36 @@ pub fn list_native_devices() -> NativeDeviceList {
         audio_outputs: Vec::new(),
         midi_inputs: Vec::new(),
         midi_outputs: Vec::new(),
+    }
+}
+
+pub fn apply_native_audio_config(cfg: NativeAudioConfig) -> NativeLatencyEstimate {
+    let buffer_frames = match cfg.buffer_frames {
+        64 | 128 | 256 | 512 | 1024 => cfg.buffer_frames,
+        _ => 128,
+    };
+    let sample_rate = match cfg.sample_rate {
+        44100 | 48000 | 96000 => cfg.sample_rate,
+        _ => 48000,
+    };
+    let osc_port = if cfg.osc_port >= 1024 { cfg.osc_port } else { 9000 };
+    let roundtrip_ms = ((2.0 * (buffer_frames as f64) / (sample_rate as f64)) * 1000.0 * 100.0).round() as f32 / 100.0;
+    let backend = if cfg!(feature = "native-audio") {
+        "cpal+midir"
+    } else {
+        "webview-bridge"
+    };
+
+    NativeLatencyEstimate {
+        applied: true,
+        backend,
+        buffer_frames,
+        sample_rate,
+        roundtrip_ms,
+        osc_port,
+        input_device: cfg.input_device.unwrap_or_else(|| "default".to_string()),
+        output_device: cfg.output_device.unwrap_or_else(|| "default".to_string()),
+        midi_input: cfg.midi_input.unwrap_or_else(|| "all".to_string()),
     }
 }
 

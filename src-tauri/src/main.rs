@@ -2,7 +2,10 @@
 
 mod audio_midi;
 
-use audio_midi::{list_native_devices, send_osc_transport, NativeDeviceList, OscDispatchResult};
+use audio_midi::{
+    apply_native_audio_config, list_native_devices, send_osc_transport, NativeAudioConfig,
+    NativeDeviceList, NativeLatencyEstimate, OscDispatchResult,
+};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -31,6 +34,11 @@ fn sayr_list_native_devices() -> NativeDeviceList {
 }
 
 #[tauri::command]
+fn sayr_apply_audio_config(config: NativeAudioConfig) -> NativeLatencyEstimate {
+    apply_native_audio_config(config)
+}
+
+#[tauri::command]
 fn sayr_send_osc_transport(action: String, bpm: f32, port: Option<u16>) -> OscDispatchResult {
     send_osc_transport(&action, bpm, port.unwrap_or(9000))
 }
@@ -40,6 +48,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             sayr_runtime_info,
             sayr_list_native_devices,
+            sayr_apply_audio_config,
             sayr_send_osc_transport
         ])
         .run(tauri::generate_context!())
