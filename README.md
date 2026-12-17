@@ -1,25 +1,31 @@
-# Sayr Desktop Studio — Empacotamento Nativo Opcional (Tauri v2)
+# Sayr Desktop Studio — Wrapper Nativo Tauri v2 (Opcional)
 
-Este diretório permite compilar o **Sayr Desktop Studio** (`../studio.html`) como aplicativo desktop nativo leve (~10 MB) para **macOS (`.app`/`.dmg`)**, **Windows (`.msi`)** e **Linux (`.AppImage`)**, mantendo a versão Web 100% intacta, aberta e Zero-Build na raiz do repositório.
+A **versão Web aberta** (`studio.html` e os 5 estúdios em Zero-Build PWA) continua sendo o caminho principal, gratuito e acessível em qualquer navegador. Este diretório contém o wrapper desktop nativo opcional em **Tauri v2** para macOS, Windows e Linux.
 
 ## Pré-requisitos
 - Rust + Cargo (`rustup.rs`)
-- Tauri CLI v2: `cargo install tauri-cli --version "^2"`
+- Node.js 20+ (usado apenas pelo script `scripts/prepare-desktop-dist.mjs` para isolar os assets estáticos limpos em `desktop-tauri/dist/`, sem `.git/` nem `target/`)
+- Tauri CLI v2 (`cargo install tauri-cli --version "^2"`)
 
-## Desenvolvimento Local (Desktop Nativo)
+## Desenvolvimento local
 ```bash
-cd desktop-tauri
+cd desktop-tauri/src-tauri
 cargo tauri dev
 ```
 
-## Build com Áudio/MIDI Nativo (`cpal` + `midir`)
-Para compilar com enumeração nativa de interfaces de áudio (CoreAudio/WASAPI/PipeWire) e portas MIDI via Rust:
+## Gerar o Bundle Nativo (`.app` e `.dmg` no macOS)
+### 1. Build padrão (Core Audio via WebView + OSC 1.0 UDP nativo)
 ```bash
-cd desktop-tauri
-cargo tauri build -- --features native-audio
+cd desktop-tauri/src-tauri
+cargo tauri build
 ```
 
-## Comandos Nativos Expostos ao Frontend (`studio.html`)
-- `sayr_runtime_info`: informa sistema operacional, arquitetura, versão e status da feature `native-audio`.
-- `sayr_list_native_devices`: lista entradas/saídas de áudio (`cpal`) e portas MIDI (`midir`) quando compilado com `native-audio`.
-- `sayr_send_osc_transport`: transmite pacotes OSC 1.0 (`/sayr/transport` `action`, `bpm`) via UDP local (`127.0.0.1:9000`) para integração direta com DAWs, Max/MSP, Pure Data ou SuperCollider.
+### 2. Build com enumeração nativa CoreAudio / ALSA / WASAPI + CoreMIDI (`cpal` + `midir`)
+```bash
+cd desktop-tauri/src-tauri
+cargo tauri build --features native-audio
+```
+
+Os artefatos finais são gerados em:
+- `desktop-tauri/src-tauri/target/release/bundle/macos/Sayr Desktop Studio.app`
+- `desktop-tauri/src-tauri/target/release/bundle/dmg/Sayr Desktop Studio_2.22.0_*.dmg`

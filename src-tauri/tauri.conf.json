@@ -4,7 +4,9 @@
   "version": "2.22.0",
   "identifier": "labs.sayraudio.studio",
   "build": {
-    "frontendDist": "../.."
+    "beforeDevCommand": "node ../../scripts/prepare-desktop-dist.mjs",
+    "beforeBuildCommand": "node ../../scripts/prepare-desktop-dist.mjs",
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [
@@ -25,11 +27,17 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Music",
+    "shortDescription": "Bancada Desktop Multi-Estúdio Microtonal da Sayr Audio Labs",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.icns",
       "icons/icon.png"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
   }
 }
