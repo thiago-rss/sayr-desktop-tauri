@@ -2556,7 +2556,7 @@ dependencies = [
 
 [[package]]
 name = "sayr-desktop-studio"
-version = "2.22.0"
+version = "4.0.0"
 dependencies = [
  "cpal",
  "midir",

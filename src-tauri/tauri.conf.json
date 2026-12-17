@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Sayr Desktop Studio",
-  "version": "2.23.0",
+  "version": "4.0.0",
   "identifier": "labs.sayraudio.studio",
   "build": {
     "beforeDevCommand": "node ../scripts/prepare-desktop-dist.mjs",
@@ -9,27 +9,29 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
-        "title": "Sayr Desktop Studio — Microtonal Suite",
+        "title": "Sayr Desktop Studio — Sanctuary of Mirrors",
         "url": "studio.html",
-        "width": 1480,
-        "height": 920,
-        "minWidth": 1024,
-        "minHeight": 680,
-        "resizable": true
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "backgroundColor": "#110e0b"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; frame-src 'self' https:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:;"
+      "csp": "default-src 'self' tauri: http://tauri.localhost https://tauri.localhost; script-src 'self' blob: tauri: http://tauri.localhost https://tauri.localhost; style-src 'self' 'unsafe-inline' tauri: http://tauri.localhost https://tauri.localhost https://fonts.googleapis.com; frame-src 'self' tauri: http://tauri.localhost https://tauri.localhost https:; connect-src 'self' ipc: http://ipc.localhost tauri: http://tauri.localhost https://tauri.localhost blob: data:; worker-src 'self' blob:; media-src 'self' blob: data:; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com;"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Music",
-    "shortDescription": "Bancada Desktop Multi-Estúdio Microtonal da Sayr Audio Labs",
+    "shortDescription": "Santuário Desktop Multi-Estúdio Microtonal da Sayr Audio Labs",
     "fileAssociations": [
       {
         "ext": ["sayrpack"],
