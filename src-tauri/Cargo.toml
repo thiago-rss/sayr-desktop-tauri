@@ -1,6 +1,6 @@
 [package]
 name = "sayr-desktop-studio"
-version = "2.22.0"
+version = "2.23.0"
 description = "Sayr Audio Labs — Desktop Microtonal Studio Suite"
 authors = ["Sayr Audio Labs"]
 edition = "2021"
