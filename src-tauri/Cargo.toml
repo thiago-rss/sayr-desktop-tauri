@@ -1,9 +1,13 @@
 [package]
 name = "sayr-desktop-studio"
-version = "2.18.0"
+version = "2.19.0"
 description = "Sayr Audio Labs — Desktop Microtonal Studio Suite"
 authors = ["Sayr Audio Labs"]
 edition = "2021"
+
+[features]
+default = []
+native-audio = ["dep:cpal", "dep:midir"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -12,3 +16,5 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+cpal = { version = "0.15", optional = true }
+midir = { version = "0.10", optional = true }

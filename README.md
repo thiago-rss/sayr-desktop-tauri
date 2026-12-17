@@ -12,14 +12,14 @@ cd desktop-tauri
 cargo tauri dev
 ```
 
-## Build de Produção (macOS / Windows / Linux)
+## Build com Áudio/MIDI Nativo (`cpal` + `midir`)
+Para compilar com enumeração nativa de interfaces de áudio (CoreAudio/WASAPI/PipeWire) e portas MIDI via Rust:
 ```bash
 cd desktop-tauri
-cargo tauri build
+cargo tauri build -- --features native-audio
 ```
 
-## Arquitetura de Expansão Nativa (Rust)
-O arquivo `src-tauri/src/main.rs` já expõe o comando `sayr_runtime_info` e está preparado para receber futuros módulos nativos sem alterar a interface Web:
-- **Áudio de Baixa Latência (< 5 ms)**: `cpal` (CoreAudio no macOS, WASAPI/ASIO no Windows, PipeWire/ALSA no Linux).
-- **MIDI / MPE Nativo**: `midir` sem bloqueios de permissão de navegador.
-- **Sincronização de Estúdio**: Ableton Link / OSC via UDP local.
+## Comandos Nativos Expostos ao Frontend (`studio.html`)
+- `sayr_runtime_info`: informa sistema operacional, arquitetura, versão e status da feature `native-audio`.
+- `sayr_list_native_devices`: lista entradas/saídas de áudio (`cpal`) e portas MIDI (`midir`) quando compilado com `native-audio`.
+- `sayr_send_osc_transport`: transmite pacotes OSC 1.0 (`/sayr/transport` `action`, `bpm`) via UDP local (`127.0.0.1:9000`) para integração direta com DAWs, Max/MSP, Pure Data ou SuperCollider.
