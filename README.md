@@ -7,7 +7,7 @@ Wrapper desktop multiplataforma (macOS, Linux e Windows) para o **Sayr Desktop S
 3. **III · Sayr MicroLab** (teclados microtonais, Tonnetz e Scala `.scl`/`.kbm`)
 4. **IV · Sayr Melograph** (afinação óptica 360° e curva contínua)
 5. **V · Sayr Iqa' Studio** (roda rítmica 360° e bateria 8 pistas)
-6. **VI · Sayr BassLab Web** (contrabaixo elétrico 4/5/6c, Fretless 24-TET e Acústico 3/4 & 4/4, integrado em `./basslab/`)
+6. **VI · Sayr BassLab Web** (contrabaixo elétrico 4/5/6c, Fretless 24-TET e Acústico 3/4 & 4/4, em repositório irmão `../app-sayr-basslab`)
 
 ## Pré-requisitos
 - Node.js 22+
@@ -15,7 +15,7 @@ Wrapper desktop multiplataforma (macOS, Linux e Windows) para o **Sayr Desktop S
 - No Linux: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`, `libasound2-dev`
 
 ## Preparar o bundle estático offline
-O script `scripts/prepare-desktop-dist.mjs` copia o Portal, `studio.html`, `core/`, `basslab/` e, quando presentes no diretório irmão (`../`), injeta o Desktop Bridge nos demais estúdios:
+O script `scripts/prepare-desktop-dist.mjs` copia o Portal, `studio.html`, `core/` e, quando presentes no diretório irmão (`../`), injeta o Desktop Bridge nos demais estúdios:
 
 ```bash
 npm run desktop:prepare
