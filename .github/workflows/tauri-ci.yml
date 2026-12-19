@@ -1,0 +1,59 @@
+name: Sayr Desktop Tauri v2 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-tauri:
+    name: Tauri v2 Check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Checkout sayr-desktop-tauri
+        uses: actions/checkout@v6
+        with:
+          path: sayr-desktop-tauri
+
+      - name: Checkout Sayr Web Portal (sayr-audio-labs)
+        uses: actions/checkout@v6
+        with:
+          repository: thiago-rss/sayr-audio-labs
+          path: sayr-audio-labs
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux WebKitGTK & Audio dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libasound2-dev
+
+      - name: Prepare Offline Desktop Dist
+        working-directory: sayr-desktop-tauri
+        run: npm run prepare:dist
+
+      - name: Cargo Check (Tauri v2 Shell)
+        working-directory: sayr-desktop-tauri/src-tauri
+        run: cargo check --locked

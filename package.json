@@ -1,0 +1,12 @@
+{
+  "name": "sayr-desktop-tauri",
+  "version": "4.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sayr Desktop Studio — Wrapper multiplataforma Tauri v2 (macOS, Linux, Windows) para a suíte Sayr Audio Labs",
+  "scripts": {
+    "prepare:dist": "node scripts/prepare-desktop-dist.mjs",
+    "dev": "cargo tauri dev",
+    "build": "cargo tauri build"
+  }
+}
