@@ -1,31 +1,41 @@
-# Sayr Desktop Studio — Wrapper Nativo Tauri v2 (Opcional)
+# Sayr Desktop Studio (Tauri v2 · Branch `tauri`)
 
-A **versão Web aberta** (`studio.html` e os 5 estúdios em Zero-Build PWA) continua sendo o caminho principal, gratuito e acessível em qualquer navegador. Este diretório contém o wrapper desktop nativo opcional em **Tauri v2** para macOS, Windows e Linux.
+Wrapper desktop multiplataforma (macOS, Linux e Windows) para o **Sayr Desktop Studio (`studio.html`)**, empacotando offline os **6 estúdios da suíte Sayr Audio Labs**:
+
+1. **I · App Oud Visualizer** (braço 24-TET/53-TET, maqamat e síntese acústica)
+2. **II · Sayr FretLab** (cordas trasteadas 4–8c, microtonalidade e luteria)
+3. **III · Sayr MicroLab** (teclados microtonais, Tonnetz e Scala `.scl`/`.kbm`)
+4. **IV · Sayr Melograph** (afinação óptica 360° e curva contínua)
+5. **V · Sayr Iqa' Studio** (roda rítmica 360° e bateria 8 pistas)
+6. **VI · Sayr BassLab Web** (contrabaixo elétrico 4/5/6c, Fretless 24-TET e Acústico 3/4 & 4/4, integrado em `./basslab/`)
 
 ## Pré-requisitos
-- Rust + Cargo (`rustup.rs`)
-- Node.js 20+ (usado apenas pelo script `scripts/prepare-desktop-dist.mjs` para isolar os assets estáticos limpos em `desktop-tauri/dist/`, sem `.git/` nem `target/`)
-- Tauri CLI v2 (`cargo install tauri-cli --version "^2"`)
+- Node.js 22+
+- Rust (`rustup`, `cargo`) + Tauri CLI v2 (`cargo install tauri-cli --version "^2"`)
+- No Linux: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`, `libasound2-dev`
 
-## Desenvolvimento local
+## Preparar o bundle estático offline
+O script `scripts/prepare-desktop-dist.mjs` copia o Portal, `studio.html`, `core/`, `basslab/` e, quando presentes no diretório irmão (`../`), injeta o Desktop Bridge nos demais estúdios:
+
 ```bash
-cd desktop-tauri/src-tauri
-cargo tauri dev
+npm run desktop:prepare
 ```
 
-## Gerar o Bundle Nativo (`.app` e `.dmg` no macOS)
-### 1. Build padrão (Core Audio via WebView + OSC 1.0 UDP nativo)
+## Desenvolvimento e Build Tauri v2
 ```bash
-cd desktop-tauri/src-tauri
+# Modo desenvolvimento com recarga do dist
+cd desktop-tauri
+cargo tauri dev
+
+# Build de produção (.app/.dmg, .AppImage/.deb ou .msi/.exe)
 cargo tauri build
 ```
 
-### 2. Build com enumeração nativa CoreAudio / ALSA / WASAPI + CoreMIDI (`cpal` + `midir`)
+### Feature opcional de Áudio/MIDI Nativo (`cpal` + `midir`)
 ```bash
 cd desktop-tauri/src-tauri
-cargo tauri build --features native-audio
+cargo check --features native-audio
 ```
 
-Os artefatos finais são gerados em:
-- `desktop-tauri/src-tauri/target/release/bundle/macos/Sayr Desktop Studio.app`
-- `desktop-tauri/src-tauri/target/release/bundle/dmg/Sayr Desktop Studio_2.22.0_*.dmg`
+## Integração Contínua (CI)
+A branch `tauri` executa automaticamente `.github/workflows/tauri-ci.yml` em `macos-latest`, `ubuntu-latest` e `windows-latest`, validando `npm run check:portal`, `npm run desktop:prepare` e `cargo check --locked`.
