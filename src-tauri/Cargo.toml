@@ -8,6 +8,7 @@ edition = "2021"
 [features]
 default = []
 native-audio = ["dep:cpal", "dep:midir"]
+sayr-dsp-kernel = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

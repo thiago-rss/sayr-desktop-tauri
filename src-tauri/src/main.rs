@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio_midi;
+mod sayr_dsp_ffi;
 
 use audio_midi::{
     apply_native_audio_config, list_native_devices, osc_listener_status, send_osc_context,
@@ -18,6 +19,7 @@ struct SayrRuntimeInfo {
     arch: &'static str,
     version: &'static str,
     native_audio_feature: bool,
+    sayr_dsp_kernel_feature: bool,
     osc_udp_ready: bool,
     osc_bidirectional: bool,
     multi_window_ready: bool,
@@ -85,6 +87,7 @@ fn sayr_runtime_info() -> SayrRuntimeInfo {
         arch: std::env::consts::ARCH,
         version: env!("CARGO_PKG_VERSION"),
         native_audio_feature: cfg!(feature = "native-audio"),
+        sayr_dsp_kernel_feature: sayr_dsp_ffi::kernel_ffi_available(),
         osc_udp_ready: true,
         osc_bidirectional: true,
         multi_window_ready: true,
