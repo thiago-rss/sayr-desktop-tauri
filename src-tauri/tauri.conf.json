@@ -4,8 +4,8 @@
   "version": "4.1.0",
   "identifier": "labs.sayraudio.studio",
   "build": {
-    "beforeDevCommand": "node ../scripts/prepare-desktop-dist.mjs",
-    "beforeBuildCommand": "node ../scripts/prepare-desktop-dist.mjs",
+    "beforeDevCommand": "npm run prepare:dist",
+    "beforeBuildCommand": "npm run prepare:dist",
     "frontendDist": "../dist"
   },
   "app": {
