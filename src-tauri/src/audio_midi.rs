@@ -388,3 +388,127 @@ pub fn send_osc_context(entity_id: &str, root_q: i32, a4_hz: f32, port: u16) -> 
         },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build_osc_packet(addr: &str, tags: &str, args: &[u8]) -> Vec<u8> {
+        let mut p = Vec::new();
+        p.extend_from_slice(&pad_osc_string(addr));
+        p.extend_from_slice(&pad_osc_string(tags));
+        p.extend_from_slice(args);
+        p
+    }
+
+    #[test]
+    fn test_apply_native_audio_config_valid_and_fallbacks() {
+        let valid = apply_native_audio_config(NativeAudioConfig {
+            input_device: Some("Scarlett 2i2".to_string()),
+            output_device: Some("Studio Monitors".to_string()),
+            midi_input: Some("LinnStrument".to_string()),
+            buffer_frames: 128,
+            sample_rate: 48000,
+            osc_port: 9005,
+        });
+        assert!(valid.applied);
+        assert_eq!(valid.buffer_frames, 128);
+        assert_eq!(valid.sample_rate, 48000);
+        assert_eq!(valid.osc_port, 9005);
+        assert!((valid.roundtrip_ms - 5.33).abs() < 0.02);
+        assert_eq!(valid.input_device, "Scarlett 2i2");
+
+        let fallback = apply_native_audio_config(NativeAudioConfig {
+            input_device: None,
+            output_device: None,
+            midi_input: None,
+            buffer_frames: 999,
+            sample_rate: 12345,
+            osc_port: 80,
+        });
+        assert_eq!(fallback.buffer_frames, 128);
+        assert_eq!(fallback.sample_rate, 48000);
+        assert_eq!(fallback.osc_port, 9000);
+        assert_eq!(fallback.input_device, "default");
+        assert_eq!(fallback.output_device, "default");
+        assert_eq!(fallback.midi_input, "all");
+    }
+
+    #[test]
+    fn test_pad_and_read_osc_string_alignment() {
+        for sample in ["", "a", "abc", "abcd", "/sayr/bpm", "/sayr/transport"] {
+            let padded = pad_osc_string(sample);
+            assert_eq!(padded.len() % 4, 0);
+            assert_eq!(*padded.last().unwrap_or(&1), 0);
+            let mut offset = 0;
+            let decoded = read_osc_string(&padded, &mut offset);
+            assert_eq!(decoded.as_deref(), Some(sample));
+            assert_eq!(offset, padded.len());
+        }
+    }
+
+    #[test]
+    fn test_parse_osc_packet_supported_routes() {
+        let mut args = pad_osc_string("start");
+        args.extend_from_slice(&120.0_f32.to_be_bytes());
+        let ev = parse_osc_packet(&build_osc_packet("/sayr/transport", ",sf", &args)).unwrap();
+        assert_eq!(ev.address, "/sayr/transport");
+        assert_eq!(ev.action.as_deref(), Some("start"));
+        assert_eq!(ev.bpm, Some(120.0));
+
+        let ev_bpm = parse_osc_packet(&build_osc_packet(
+            "/sayr/bpm",
+            ",i",
+            &104_i32.to_be_bytes(),
+        ))
+        .unwrap();
+        assert_eq!(ev_bpm.action.as_deref(), Some("bpm"));
+        assert_eq!(ev_bpm.bpm, Some(104.0));
+
+        let mut maq_args = pad_osc_string("bayati");
+        maq_args.extend_from_slice(&4_i32.to_be_bytes());
+        let ev_maq = parse_osc_packet(&build_osc_packet("/sayr/maqam", ",si", &maq_args)).unwrap();
+        assert_eq!(ev_maq.entity_id.as_deref(), Some("bayati"));
+        assert_eq!(ev_maq.root_q, Some(4));
+
+        let ev_a4 = parse_osc_packet(&build_osc_packet(
+            "/sayr/a4",
+            ",f",
+            &432.0_f32.to_be_bytes(),
+        ))
+        .unwrap();
+        assert_eq!(ev_a4.a4_hz, Some(432.0));
+    }
+
+    #[test]
+    fn test_parse_osc_packet_rejects_malformed_or_unknown() {
+        assert!(parse_osc_packet(&[]).is_none());
+        assert!(parse_osc_packet(b"no-slash\0\0\0\0").is_none());
+        assert!(parse_osc_packet(&build_osc_packet("/unknown/route", ",i", &1_i32.to_be_bytes())).is_none());
+        // Truncated float payload should not panic
+        let ev = parse_osc_packet(&build_osc_packet("/sayr/bpm", ",f", &[0x42, 0x00])).unwrap();
+        assert_eq!(ev.bpm, None);
+    }
+
+    #[test]
+    fn test_send_osc_transport_and_context_roundtrip_and_sanitization() {
+        let rx = UdpSocket::bind("127.0.0.1:0").unwrap();
+        rx.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
+        let port = rx.local_addr().unwrap().port();
+
+        let res = send_osc_transport("evil_action", 999.0, port);
+        assert!(res.ok);
+        assert!(res.bytes_sent > 0);
+        let mut buf = [0u8; 256];
+        let (len, _) = rx.recv_from(&mut buf).unwrap();
+        let ev = parse_osc_packet(&buf[..len]).unwrap();
+        assert_eq!(ev.action.as_deref(), Some("bpm"));
+        assert_eq!(ev.bpm, Some(260.0));
+
+        let ctx_res = send_osc_context("rast;rm -rf /", 99, 500.0, port);
+        assert!(ctx_res.ok);
+        assert!(ctx_res.detail.contains("rastrm-rf"));
+        assert!(ctx_res.detail.contains("22"));
+        assert!(ctx_res.detail.contains("446.0"));
+    }
+}

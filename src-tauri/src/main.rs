@@ -290,3 +290,41 @@ fn main() {
         let _ = (app_handle, event);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_sanitize_subdir_blocks_path_traversal() {
+        assert_eq!(sanitize_subdir("takes"), "takes");
+        assert_eq!(sanitize_subdir("classroom"), "classroom");
+        assert_eq!(sanitize_subdir("sessions"), "sessions");
+        assert_eq!(sanitize_subdir("../etc"), "sessions");
+        assert_eq!(sanitize_subdir("../../root"), "sessions");
+        assert_eq!(sanitize_subdir(""), "sessions");
+    }
+
+    #[test]
+    fn test_sanitize_filename_enforces_safe_charset_and_length() {
+        assert_eq!(
+            sanitize_filename("maqam-rast_01.sayrpack"),
+            "maqam-rast_01.sayrpack"
+        );
+        assert_eq!(sanitize_filename("../../.env"), "env");
+        assert_eq!(sanitize_filename("..."), "sayr-session.sayrpack");
+        assert_eq!(sanitize_filename("///   "), "sayr-session.sayrpack");
+        let long = "a".repeat(200);
+        assert_eq!(sanitize_filename(&long).len(), 120);
+    }
+
+    #[test]
+    fn test_sayr_runtime_info_flags() {
+        let info = sayr_runtime_info();
+        assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
+        assert!(info.osc_udp_ready);
+        assert!(info.osc_bidirectional);
+        assert!(info.multi_window_ready);
+        assert!(info.local_library_ready);
+    }
+}

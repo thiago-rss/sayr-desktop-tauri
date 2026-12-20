@@ -58,6 +58,10 @@ jobs:
         working-directory: sayr-desktop-tauri/src-tauri
         run: cargo check --locked
 
+      - name: Cargo Test (Rust Unit Tests — OSC, Audio Config & Library Sanitization)
+        working-directory: sayr-desktop-tauri/src-tauri
+        run: cargo test --locked
+
       - name: Cargo Check (Tauri v2 Shell — native-audio cpal+midir)
         working-directory: sayr-desktop-tauri/src-tauri
         run: cargo check --locked --features native-audio
