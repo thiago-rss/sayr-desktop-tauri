@@ -63,6 +63,10 @@ jobs:
         working-directory: sayr-desktop-tauri
         run: npm run prepare:dist
 
+      - name: Run Rust Unit Tests (Security & Audio/MIDI)
+        working-directory: sayr-desktop-tauri
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
 
