@@ -54,6 +54,10 @@ jobs:
         working-directory: sayr-desktop-tauri
         run: npm run prepare:dist
 
-      - name: Cargo Check (Tauri v2 Shell)
+      - name: Cargo Check (Tauri v2 Shell — Default)
         working-directory: sayr-desktop-tauri/src-tauri
         run: cargo check --locked
+
+      - name: Cargo Check (Tauri v2 Shell — native-audio cpal+midir)
+        working-directory: sayr-desktop-tauri/src-tauri
+        run: cargo check --locked --features native-audio

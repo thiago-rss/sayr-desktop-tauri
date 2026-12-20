@@ -7,6 +7,8 @@
   "scripts": {
     "prepare:dist": "node scripts/prepare-desktop-dist.mjs",
     "dev": "cargo tauri dev",
-    "build": "cargo tauri build"
+    "dev:native": "cargo tauri dev -- --features native-audio",
+    "build": "cargo tauri build",
+    "build:native": "cargo tauri build -- --features native-audio"
   }
 }
