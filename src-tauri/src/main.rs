@@ -8,10 +8,84 @@ use audio_midi::{
     send_osc_transport, start_osc_listener, stop_osc_listener, NativeAudioConfig,
     NativeDeviceList, NativeLatencyEstimate, OscDispatchResult, OscListenerStatus,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use std::sync::Mutex;
+use tauri::{Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+
+struct SayrDspRuntimeState {
+    sample_rate: Mutex<f64>,
+    #[cfg(feature = "sayr-dsp-kernel")]
+    engine: Mutex<Option<sayr_dsp_ffi::SayrDspEngine>>,
+}
+
+impl Default for SayrDspRuntimeState {
+    fn default() -> Self {
+        Self {
+            sample_rate: Mutex::new(48000.0),
+            #[cfg(feature = "sayr-dsp-kernel")]
+            engine: Mutex::new(None),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct SayrDspStatus {
+    abi_version: &'static str,
+    kernel_feature_enabled: bool,
+    initialized: bool,
+    sample_rate: f64,
+}
+
+#[derive(Deserialize)]
+struct DspFxV2Params {
+    svf_mode: i32,
+    svf_cutoff_hz: f64,
+    svf_resonance: f64,
+    phaser_mix: f64,
+    tremolo_depth: f64,
+    tremolo_rate_hz: f64,
+    spring_mix: f64,
+}
+
+#[derive(Deserialize)]
+struct DspFxV3Params {
+    harmonizer_mix: f64,
+    harmonizer_v1_cents: f64,
+    harmonizer_v2_cents: f64,
+    granular_mix: f64,
+    granular_ms: f64,
+    granular_pitch_cents: f64,
+    granular_spray: f64,
+    tape_mix: f64,
+    tape_time_ms: f64,
+    tape_feedback: f64,
+    tape_wow_flutter: f64,
+    mid_side_width: f64,
+    bass_mono_hz: f64,
+    stage_azimuth: f64,
+    stage_distance: f64,
+}
+
+#[derive(Deserialize)]
+struct DspPhase9Params {
+    micro_realism_amount: f64,
+    fret_noise: f64,
+    key_release: f64,
+    breath_noise: f64,
+    preamp_profile: i32,
+    preamp_drive: f64,
+    preamp_color: f64,
+}
+
+#[derive(Serialize)]
+struct DspRenderPreviewResult {
+    kernel_active: bool,
+    frames: usize,
+    peak: f32,
+    rms: f32,
+}
 
 #[derive(Serialize)]
 struct SayrRuntimeInfo {
@@ -20,6 +94,7 @@ struct SayrRuntimeInfo {
     version: &'static str,
     native_audio_feature: bool,
     sayr_dsp_kernel_feature: bool,
+    sayr_dsp_abi_version: &'static str,
     osc_udp_ready: bool,
     osc_bidirectional: bool,
     multi_window_ready: bool,
@@ -88,10 +163,199 @@ fn sayr_runtime_info() -> SayrRuntimeInfo {
         version: env!("CARGO_PKG_VERSION"),
         native_audio_feature: cfg!(feature = "native-audio"),
         sayr_dsp_kernel_feature: sayr_dsp_ffi::kernel_ffi_available(),
+        sayr_dsp_abi_version: sayr_dsp_ffi::SAYR_DSP_FFI_ABI_VERSION,
         osc_udp_ready: true,
         osc_bidirectional: true,
         multi_window_ready: true,
         local_library_ready: true,
+    }
+}
+
+// MARK: - Phase 10C: Native C++20 DSP Kernel Tauri Commands (Zero-Extra-Deps FFI)
+
+#[tauri::command]
+fn sayr_dsp_status(state: State<'_, SayrDspRuntimeState>) -> SayrDspStatus {
+    let sr = *state.sample_rate.lock().unwrap();
+    #[cfg(feature = "sayr-dsp-kernel")]
+    let initialized = state.engine.lock().unwrap().is_some();
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let initialized = false;
+    SayrDspStatus {
+        abi_version: sayr_dsp_ffi::SAYR_DSP_FFI_ABI_VERSION,
+        kernel_feature_enabled: sayr_dsp_ffi::kernel_ffi_available(),
+        initialized,
+        sample_rate: sr,
+    }
+}
+
+#[tauri::command]
+fn sayr_dsp_init(state: State<'_, SayrDspRuntimeState>, sample_rate: Option<f64>) -> SayrDspStatus {
+    let sr = sample_rate.unwrap_or(48000.0).clamp(8000.0, 192000.0);
+    *state.sample_rate.lock().unwrap() = sr;
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        let mut guard = state.engine.lock().unwrap();
+        *guard = sayr_dsp_ffi::SayrDspEngine::new(sr);
+        return SayrDspStatus {
+            abi_version: sayr_dsp_ffi::SAYR_DSP_FFI_ABI_VERSION,
+            kernel_feature_enabled: true,
+            initialized: guard.is_some(),
+            sample_rate: sr,
+        };
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    SayrDspStatus {
+        abi_version: sayr_dsp_ffi::SAYR_DSP_FFI_ABI_VERSION,
+        kernel_feature_enabled: false,
+        initialized: false,
+        sample_rate: sr,
+    }
+}
+
+#[tauri::command]
+fn sayr_dsp_set_model(
+    state: State<'_, SayrDspRuntimeState>,
+    timbre_id: i32,
+    risha_position: f64,
+    room_ambience: f64,
+    ir_mix: f64,
+) -> bool {
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            eng.set_acoustic_model(timbre_id, risha_position, room_ambience, ir_mix);
+            return true;
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = (state, timbre_id, risha_position, room_ambience, ir_mix);
+    false
+}
+
+#[tauri::command]
+fn sayr_dsp_pluck(state: State<'_, SayrDspRuntimeState>, frequency_hz: f64, velocity: f64) -> bool {
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            eng.enqueue_pluck(frequency_hz.clamp(24.0, 4200.0), velocity.clamp(0.05, 1.0));
+            return true;
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = (state, frequency_hz, velocity);
+    false
+}
+
+#[tauri::command]
+fn sayr_dsp_set_fx_v2(state: State<'_, SayrDspRuntimeState>, params: DspFxV2Params) -> bool {
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            eng.set_fx_rack_v2(
+                params.svf_mode,
+                params.svf_cutoff_hz,
+                params.svf_resonance,
+                params.phaser_mix,
+                params.tremolo_depth,
+                params.tremolo_rate_hz,
+                params.spring_mix,
+            );
+            return true;
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = (state, params);
+    false
+}
+
+#[tauri::command]
+fn sayr_dsp_set_fx_v3(state: State<'_, SayrDspRuntimeState>, params: DspFxV3Params) -> bool {
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            eng.set_harmonizer(
+                params.harmonizer_mix,
+                params.harmonizer_v1_cents,
+                params.harmonizer_v2_cents,
+            );
+            eng.set_granular(
+                params.granular_mix,
+                params.granular_ms,
+                params.granular_pitch_cents,
+                params.granular_spray,
+            );
+            eng.set_tape_echo(
+                params.tape_mix,
+                params.tape_time_ms,
+                params.tape_feedback,
+                params.tape_wow_flutter,
+            );
+            eng.set_mid_side(params.mid_side_width, params.bass_mono_hz);
+            eng.set_stage_2d(params.stage_azimuth, params.stage_distance);
+            return true;
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = (state, params);
+    false
+}
+
+#[tauri::command]
+fn sayr_dsp_set_phase9(state: State<'_, SayrDspRuntimeState>, params: DspPhase9Params) -> bool {
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            eng.set_micro_realism(
+                params.micro_realism_amount,
+                params.fret_noise,
+                params.key_release,
+                params.breath_noise,
+            );
+            eng.set_mic_preamp(params.preamp_profile, params.preamp_drive, params.preamp_color);
+            return true;
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = (state, params);
+    false
+}
+
+#[tauri::command]
+fn sayr_dsp_render_preview(
+    state: State<'_, SayrDspRuntimeState>,
+    frames: Option<usize>,
+) -> DspRenderPreviewResult {
+    let n = frames.unwrap_or(512).clamp(64, 4096);
+    #[cfg(feature = "sayr-dsp-kernel")]
+    {
+        if let Some(eng) = state.engine.lock().unwrap().as_mut() {
+            let mut left = vec![0.0_f32; n];
+            let mut right = vec![0.0_f32; n];
+            eng.render(&mut left, &mut right);
+            let mut peak = 0.0_f32;
+            let mut sq = 0.0_f64;
+            for i in 0..n {
+                let l = left[i];
+                let r = right[i];
+                peak = peak.max(l.abs()).max(r.abs());
+                sq += 0.5 * ((l as f64) * (l as f64) + (r as f64) * (r as f64));
+            }
+            let rms = (sq / n as f64).sqrt() as f32;
+            return DspRenderPreviewResult {
+                kernel_active: true,
+                frames: n,
+                peak,
+                rms,
+            };
+        }
+    }
+    #[cfg(not(feature = "sayr-dsp-kernel"))]
+    let _ = state;
+    DspRenderPreviewResult {
+        kernel_active: false,
+        frames: n,
+        peak: 0.0,
+        rms: 0.0,
     }
 }
 
@@ -242,8 +506,17 @@ fn sayr_library_read_text(subdir: String, filename: String) -> Result<String, St
 
 fn main() {
     let app = tauri::Builder::default()
+        .manage(SayrDspRuntimeState::default())
         .invoke_handler(tauri::generate_handler![
             sayr_runtime_info,
+            sayr_dsp_status,
+            sayr_dsp_init,
+            sayr_dsp_set_model,
+            sayr_dsp_pluck,
+            sayr_dsp_set_fx_v2,
+            sayr_dsp_set_fx_v3,
+            sayr_dsp_set_phase9,
+            sayr_dsp_render_preview,
             sayr_list_native_devices,
             sayr_apply_audio_config,
             sayr_send_osc_transport,
@@ -325,6 +598,7 @@ mod tests {
     fn test_sayr_runtime_info_flags() {
         let info = sayr_runtime_info();
         assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(info.sayr_dsp_abi_version, sayr_dsp_ffi::SAYR_DSP_FFI_ABI_VERSION);
         assert!(info.osc_udp_ready);
         assert!(info.osc_bidirectional);
         assert!(info.multi_window_ready);
