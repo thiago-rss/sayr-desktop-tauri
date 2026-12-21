@@ -39,6 +39,7 @@ struct SayrDspStatus {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(not(feature = "sayr-dsp-kernel"), allow(dead_code))]
 struct DspFxV2Params {
     svf_mode: i32,
     svf_cutoff_hz: f64,
@@ -50,6 +51,7 @@ struct DspFxV2Params {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(not(feature = "sayr-dsp-kernel"), allow(dead_code))]
 struct DspFxV3Params {
     harmonizer_mix: f64,
     harmonizer_v1_cents: f64,
@@ -69,6 +71,7 @@ struct DspFxV3Params {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(not(feature = "sayr-dsp-kernel"), allow(dead_code))]
 struct DspPhase9Params {
     micro_realism_amount: f64,
     fret_noise: f64,

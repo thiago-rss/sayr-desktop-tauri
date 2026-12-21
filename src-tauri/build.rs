@@ -1,5 +1,8 @@
+#[cfg(feature = "sayr-dsp-kernel")]
 use std::env;
+#[cfg(feature = "sayr-dsp-kernel")]
 use std::path::PathBuf;
+#[cfg(feature = "sayr-dsp-kernel")]
 use std::process::Command;
 
 fn main() {
