@@ -32,60 +32,60 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout sayr-desktop-tauri
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           path: sayr-desktop-tauri
 
       - name: Checkout Sayr Web Portal (sayr-audio-labs)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/sayr-audio-labs
           path: sayr-audio-labs
 
       - name: Checkout App Oud Visualizer (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-oud-visualizer
           path: App-Oud-Visualizer
 
       - name: Checkout Sayr FretLab (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-sayr-fretlab
           path: app-sayr-fretlab
 
       - name: Checkout Sayr MicroLab (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-sayr-microlab
           path: app-sayr-microlab
 
       - name: Checkout Sayr Melograph (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-sayr-melograph
           path: App-Sayr-Melograph
 
       - name: Checkout Sayr Iqa' Studio (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-sayr-iqa
           path: app-sayr-iqa
 
       - name: Checkout Sayr BassLab (offline bundle)
         continue-on-error: true
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/app-sayr-basslab
           path: app-sayr-basslab
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -124,7 +124,7 @@ jobs:
         run: cargo tauri build ${{ matrix.args }}
 
       - name: Upload Installer Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: |

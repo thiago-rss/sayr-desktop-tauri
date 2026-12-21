@@ -21,18 +21,18 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout sayr-desktop-tauri
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           path: sayr-desktop-tauri
 
       - name: Checkout Sayr Web Portal (sayr-audio-labs)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: thiago-rss/sayr-audio-labs
           path: sayr-audio-labs
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
